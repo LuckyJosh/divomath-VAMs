@@ -710,24 +710,34 @@ textfields:"divisions":"onupdate" := (
 	textfields:"divisions-value":"value" = my("handle"):"basevalue"/parse(my("value")) + "";
 
 	textfields:"divisions-percentage":"value" = 100/parse(my("value")) + "";
+  textfields:"divisions-percentage":"validatevalue";
 );
 
 // Config percentage related subdivisions tf -- COL 2.2
 textfields:"divisions-percentage":"value" =  100/subdivisions + ""; // Textinput value needs to be string
+textfields:"divisions-percentage":"lastvalue" =  100/subdivisions + ""; 
+textfields:"divisions-percentage":"validatevalue" := (
+  // lower limit is 1 (% since the number of division <= 100), 
+  // upper limit is 100 (% since the number of division >= 1)
+  self():"value" = if(!isundefined(my("value")) & (my("value") != ""),
+    clamp(parse(my("value")), [1, 100]) + "";
+  ,//else, use the last value
+    my("lastvalue");
+  );
+  self():"lastvalue" = my("value");
+);
 textfields:"divisions-percentage":"onupdate" := (
 	obj = obj -- [my("keyboard")];
 	self():"keyboard" = NADA;
+
+  self():"validatevalue"; 
+
 	// Update other relevant tfs
-	textfields:"divisions-value":"value" = if(parse(my("value")) != 0,
-		my("handle"):"basevalue" * parse(my("value"))/100 + "";
-	,
-		"error";
-	);
-	textfields:"divisions":"value" = if(parse(my("value")) != 0,
-		100/parse(my("value")) + "";
-	,
-		"error";
-	);
+	textfields:"divisions-value":"value" = my("handle"):"basevalue" * parse(my("value"))/100 + "";
+
+	textfields:"divisions":"value" = 100/parse(my("value")) + "";
+  textfields:"divisions":"validatevalue";
+
 	self():"handle":"divisions" = parse(textfields:"divisions":"value");
 );
 
@@ -881,8 +891,7 @@ buttons:"minusdiv-percentage":"cornerradius" = .35;
 buttons:"minusdiv-percentage":"script" := (
 	regional(val);
 	val = parse(my("handle"):"value");
-	val = max(0,val-1);
-	my("handle"):"value" = val + "";
+	my("handle"):"value" = (val - 1) + "";
 	my("handle"):"onupdate";
 );
 
@@ -891,8 +900,7 @@ buttons:"plusdiv-percentage":"cornerradius" = .35;
 buttons:"plusdiv-percentage":"script" := (
 	regional(val);
 	val = parse(my("handle"):"value");
-	val = min(100,val+1);
-	my("handle"):"value" = val + "";
+	my("handle"):"value" = (val + 1) + "";
 	my("handle"):"onupdate";
 );
 
