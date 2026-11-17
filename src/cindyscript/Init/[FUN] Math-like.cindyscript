@@ -52,7 +52,6 @@ sign(x):= if(x < 0,
 clamp(value, limits) :=(
 regional(clampedvalue);
 
-
 clampedvalue = value;
 
 if (isreal(value),
@@ -73,6 +72,21 @@ clampedvalue
 
 );
 
+// Replacement for '==' for floats
+// Arguments:
+//
+// value1, value2: any number 
+//
+// Modifiers:
+//
+// abstolerance (default: 1e-8)
+//   the allowed (absolute) difference for the 
+//   two values to be considered close
 
+isclose(value1, value2, abstolerance->1e-8) := (
+ 
+ abs(value1 - value2) < abstolerance
+
+);
 
 
