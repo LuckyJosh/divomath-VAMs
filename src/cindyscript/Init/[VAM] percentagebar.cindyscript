@@ -685,21 +685,31 @@ apply(textfields,
 
 // Config subdivisions tf -- COL 2.1
 textfields:"divisions":"value" =  subdivisions + ""; // Textinput value needs to be string
+textfields:"divisions":"lastvalue" =  subdivisions + "";
+textfields:"divisions":"validatevalue" := (
+  // lowest number of division is 1, set upper limit to 100
+  self():"value" = if(!isundefined(my("value")) & (my("value") != ""),
+    clamp(parse(my("value")), [1, 100]) + "";
+  ,//else, use the last value
+    my("lastvalue")
+  );
+  self():"lastvalue" = my("value");
+);
+
 textfields:"divisions":"onupdate" := (
 	my("handle"):"divisions" = parse(my("value"));
 	obj = obj -- [my("keyboard")];
 	self():"keyboard" = NADA;
+  
+  self():"validatevalue"; 
+
+  // Update the divisions shown in the bar  
+  my("handle"):"divisions" = parse(my("value"));
+
 	// Update other relevant tfs
-	textfields:"divisions-value":"value" = if(parse(my("value")) != 0,
-		my("handle"):"basevalue"/parse(my("value")) + "";
-	,
-		"error"
-	);
-	textfields:"divisions-percentage":"value" = if(parse(my("value")) != 0,
-		100/parse(my("value")) + "";
-	,
-		"error";
-	);
+	textfields:"divisions-value":"value" = my("handle"):"basevalue"/parse(my("value")) + "";
+
+	textfields:"divisions-percentage":"value" = 100/parse(my("value")) + "";
 );
 
 // Config percentage related subdivisions tf -- COL 2.2
@@ -852,8 +862,7 @@ buttons:"minusdiv":"cornerradius" = .35;
 buttons:"minusdiv":"script" := (
 	regional(val);
 	val = parse(my("handle"):"value");
-	val = max(1,val-1);
-	my("handle"):"value" = val + "";
+	my("handle"):"value" = (val-1) + "";
 	my("handle"):"onupdate";
 );
 
@@ -862,8 +871,7 @@ buttons:"plusdiv":"cornerradius" = .35;
 buttons:"plusdiv":"script" := (
 	regional(val);
 	val = parse(my("handle"):"value");
-	val = min(100,val+1);
-	my("handle"):"value" = val + "";
+	my("handle"):"value" = (val+1) + "";
 	my("handle"):"onupdate";
 );
 
