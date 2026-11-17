@@ -687,12 +687,20 @@ apply(textfields,
 textfields:"divisions":"value" =  subdivisions + ""; // Textinput value needs to be string
 textfields:"divisions":"lastvalue" =  subdivisions + "";
 textfields:"divisions":"validatevalue" := (
+  regional(invalue);
+  invalue = my("value");
+
   // lowest number of division is 1, set upper limit to 100
   self():"value" = if(!isundefined(my("value")) & (my("value") != ""),
     clamp(parse(my("value")), [1, 100]) + "";
   ,//else, use the last value
     my("lastvalue")
   );
+  
+  if(my("value") != invalue, 
+    debugat("textfields:""divisions"":""validatevalue""", "The value " + invalue +" was not valid and was changed to " + my("value"));
+  );
+
   self():"lastvalue" = my("value");
 );
 
@@ -718,6 +726,9 @@ textfields:"divisions":"onupdate" := (
 textfields:"divisions-percentage":"value" =  100/subdivisions + ""; // Textinput value needs to be string
 textfields:"divisions-percentage":"lastvalue" =  100/subdivisions + ""; 
 textfields:"divisions-percentage":"validatevalue" := (
+  regional(invalue);
+  invalue = my("value");
+
   // lower limit is 1 (% since the number of division <= 100), 
   // upper limit is 100 (% since the number of division >= 1)
   self():"value" = if(!isundefined(my("value")) & (my("value") != ""),
@@ -726,7 +737,12 @@ textfields:"divisions-percentage":"validatevalue" := (
     my("lastvalue");
   );
   self():"lastvalue" = my("value");
+  
+  if(my("value") != invalue, 
+    debugat("textfields:""divisions-percentage"":""validatevalue""", "The value " + invalue +" was not valid and was changed to " + my("value"));
+  );
 );
+
 textfields:"divisions-percentage":"onupdate" := (
 	obj = obj -- [my("keyboard")];
 	self():"keyboard" = NADA;
@@ -746,6 +762,9 @@ textfields:"divisions-percentage":"onupdate" := (
 textfields:"divisions-value":"value" =  basevalue/subdivisions + ""; // Textinput value needs to be string
 textfields:"divisions-value":"lastvalue" =  basevalue/subdivisions + ""; 
 textfields:"divisions-value":"validatevalue" := (
+  regional(invalue);
+  invalue = my("value");
+
   // lower limit is 1% of the curren basevalue (since divisions-percentage >= 1), 
   // upper limit is 100% of the current basevalue (since divisions-percentage <= 100)
   self():"value" = if(!isundefined(my("value")) & (my("value") != ""),
@@ -753,8 +772,14 @@ textfields:"divisions-value":"validatevalue" := (
   ,//else, use the last value
     my("lastvalue");
   );
+
+  if(my("value") != invalue, 
+    debugat("textfields:""divisions-value"":""validatevalue""", "The value " + invalue +" was not valid and was changed to " + my("value"));
+  );
+
   self():"lastvalue" = my("value");
 );
+
 textfields:"divisions-value":"onupdate" := (
 	obj = obj -- [my("keyboard")];
 	self():"keyboard" = NADA;
