@@ -37,3 +37,42 @@ sign(x):= if(x < 0,
 		0
 	)
 );
+
+// Clamp the given value inside the given inclusive limits
+// Arguments:
+//
+// value: any real (orderable) number 
+// limits: 2-element list
+//   The first element is the lower limit and
+//   the second element the upper limit
+//   the value is clamped to.
+//   Each limit can be either a real number or 
+//   NADA to omit the respective limit
+
+clamp(value, limits) :=(
+regional(clampedvalue);
+
+
+clampedvalue = value;
+
+if (isreal(value),
+  if(!isundefined(limits_1),
+    if(limits_1 > value, 
+      clampedvalue = limits_1
+    );
+  );
+
+  if(!isundefined(limits_2),
+    if(limits_2 < value,
+      clampedvalue = limits_2
+    );
+  );
+);
+
+clampedvalue
+
+);
+
+
+
+
