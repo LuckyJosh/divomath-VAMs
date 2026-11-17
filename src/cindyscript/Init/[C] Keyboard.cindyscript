@@ -194,7 +194,14 @@ new Keyboard(coord, subtype, keysize, target) := (
 				self():"value" = value;
 
 				// Execute targets onkeypress script
-				if(!isundefined(my("target")),
+        // The Enter key does not change the current value
+        // not excluding it here repeats the last 
+        // onkeypress call after the onupdate call above.
+        // This prevents any input validation in the onupdate function
+        // since any changes to the textinputs value property are 
+        // overwritten by this repeated onkeypress call.
+    
+				if((key != DOWNARROWTIPLEFT)  & !isundefined(my("target")),
 					eval(my("target"):"onkeypress", key->key);
 				);
 			);
