@@ -708,6 +708,7 @@ textfields:"divisions":"onupdate" := (
 
 	// Update other relevant tfs
 	textfields:"divisions-value":"value" = my("handle"):"basevalue"/parse(my("value")) + "";
+  textfields:"divisions-value":"validatevalue";
 
 	textfields:"divisions-percentage":"value" = 100/parse(my("value")) + "";
   textfields:"divisions-percentage":"validatevalue";
@@ -743,21 +744,29 @@ textfields:"divisions-percentage":"onupdate" := (
 
 // Config value related subdivisions tf -- COL 2.3
 textfields:"divisions-value":"value" =  basevalue/subdivisions + ""; // Textinput value needs to be string
+textfields:"divisions-value":"lastvalue" =  basevalue/subdivisions + ""; 
+textfields:"divisions-value":"validatevalue" := (
+  // lower limit is 1% of the curren basevalue (since divisions-percentage >= 1), 
+  // upper limit is 100% of the current basevalue (since divisions-percentage <= 100)
+  self():"value" = if(!isundefined(my("value")) & (my("value") != ""),
+    clamp(parse(my("value")), [my("handle"):"basevalue"/100, my("handle"):"basevalue"]) + "";
+  ,//else, use the last value
+    my("lastvalue");
+  );
+  self():"lastvalue" = my("value");
+);
 textfields:"divisions-value":"onupdate" := (
 	obj = obj -- [my("keyboard")];
 	self():"keyboard" = NADA;
-	
+  
+  self():"validatevalue";
+
 	// Update other relevant tfs
-	textfields:"divisions-percentage":"value" = if(my("handle"):"basevalue" != 0,
-		100*parse(my("value"))/my("handle"):"basevalue" + "";
-	,
-		"error";
-	);
-	textfields:"divisions":"value" = if(parse(my("value")) != 0,
-		my("handle"):"basevalue"/parse(my("value")) + "";
-	,
-		"error";
-	);
+	textfields:"divisions-percentage":"value" = 100*parse(my("value"))/my("handle"):"basevalue" + "";
+  textfields:"divisions-percentage":"validatevalue";
+	
+	textfields:"divisions":"value" = my("handle"):"basevalue"/parse(my("value")) + "";
+  textfields:"divisions":"validatevalue";
 
 	self():"handle":"divisions" = parse(textfields:"divisions":"value");
 );
@@ -910,8 +919,7 @@ buttons:"minusdiv-value":"cornerradius" = .35;
 buttons:"minusdiv-value":"script" := (
 	regional(val);
 	val = parse(my("handle"):"value");
-	val = max(0,val-1);
-	my("handle"):"value" = val + "";
+	my("handle"):"value" = (val-1) + "";
 	my("handle"):"onupdate";
 );
 
@@ -920,8 +928,7 @@ buttons:"plusdiv-value":"cornerradius" = .35;
 buttons:"plusdiv-value":"script" := (
 	regional(val);
 	val = parse(my("handle"):"value");
-	val = min(bar:"basevalue",val+1);
-	my("handle"):"value" = val + "";
+	my("handle"):"value" = (val+1) + "";
 	my("handle"):"onupdate";
 );
 
