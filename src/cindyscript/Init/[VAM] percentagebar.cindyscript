@@ -198,24 +198,30 @@ new Percentagebar(coord, width, height, value, precision, divisions, baseval, un
   // (if distance is equal)
   // gets evaled with currentvalue->...
   o:"closestallowedvalue" :=(
-    regional(lesserValues, closestLesserValue, closestGreaterOrEqualValue, 
+    regional(numAllowedValuesUptoCurrentValue, closestLesserValue, closestGreaterOrEqualValue, 
               dist2Lesser,  dist2Greater);
   
-    lesserValues = select(1..round(1/self():"precision"), 
-      #*(self():"precision") < currentvalue
-    );
+    //lesserValues = select(1..round(1/self():"precision"), 
+    //  #*(self():"precision") < currentvalue
+    //);
+    
+    numAllowedValuesUptoCurrentValue = floor(currentvalue/self():"precision");
+    
+    // either the closest lower allowed value or 
+    // it is itself an allowed value  
+    closestLesserOrEqualValue=  (self():"precision") * numAllowedValuesUptoCurrentValue;
 
-    closestLesserValue=  (self():"precision") * length(lesserValues);
-    closestGreaterOrEqualValue=  (self():"precision")*(length(lesserValues) + 1);
+    // the next (closest greater) allowed value
+    closestGreaterValue=  (self():"precision")*(numAllowedValuesUptoCurrentValue + 1);
 
-    dist2Lesser = abs(closestLesserValue - currentvalue);
-    dist2Greater = abs(closestGreaterOrEqualValue - currentvalue);
+    dist2Lesser = abs(closestLesserOrEqualValue - currentvalue);
+    dist2Greater = abs(closestGreaterValue - currentvalue);
     
     // comparing ">=" first, prevents a rounding issue 
     if ((dist2Lesser > dist2Greater) % isclose(dist2Lesser, dist2Greater),
-      closestGreaterOrEqualValue*100 + ""
+      closestGreaterValue 
     ,//else
-      closestLesserValue*100 + ""
+      closestLesserOrEqualValue 
     );
 
   ); 
@@ -839,7 +845,7 @@ textfields:"percentage":"validatevalue" :=(
     clampedvalue = clamp(parse(my("value")), [0, upperlimit])/100;
 
     // set the value to the closest allowed value (limited by the precision),
-    eval(my("handle"):"closestallowedvalue", currentvalue->clampedvalue);
+    eval(my("handle"):"closestallowedvalue", currentvalue->clampedvalue)*100 +"";
     
 
   ,//else, use the last value
