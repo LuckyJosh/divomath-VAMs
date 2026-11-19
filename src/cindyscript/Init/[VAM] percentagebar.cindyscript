@@ -193,6 +193,33 @@ new Percentagebar(coord, width, height, value, precision, divisions, baseval, un
 	o:"ishot" := inrectangle(my("hitbox"), mouse().xy);
 	o:"isactive" = false; // for use with multiple bars. Controls which bar is targetted by toggle switch state changes (see "toggleactive")
 
+  // Decide between the two closest values:
+  // taking either the closer or the one with the greater value 
+  // (if distance is equal)
+  // gets evaled with currentvalue->...
+  o:"closestallowedvalue" :=(
+    regional(lesserValues, closestLesserValue, closestGreaterOrEqualValue, 
+              dist2Lesser,  dist2Greater);
+  
+    lesserValues = select(1..round(1/self():"precision"), 
+      #*(self():"precision") < currentvalue
+    );
+
+    closestLesserValue=  (self():"precision") * length(lesserValues);
+    closestGreaterOrEqualValue=  (self():"precision")*(length(lesserValues) + 1);
+
+    dist2Lesser = abs(closestLesserValue - currentvalue);
+    dist2Greater = abs(closestGreaterOrEqualValue - currentvalue);
+    
+    // comparing ">=" first, prevents a rounding issue 
+    if ((dist2Lesser > dist2Greater) % isclose(dist2Lesser, dist2Greater),
+      closestGreaterOrEqualValue*100 + ""
+    ,//else
+      closestLesserValue*100 + ""
+    );
+
+  ); 
+
 	o:"draw" := (
 		// Draw background box	
 		fillpoly(my("box"), color->grey(.85));
@@ -737,7 +764,7 @@ textfields:"divisions-percentage":"validatevalue" := (
     my("lastvalue");
   );
   self():"lastvalue" = my("value");
-  
+
   if(my("value") != invalue, 
     debugat("textfields:""divisions-percentage"":""validatevalue""", "The value " + invalue +" was not valid and was changed to " + my("value"));
   );
@@ -798,10 +825,42 @@ textfields:"divisions-value":"onupdate" := (
 
 // Config percentage tf -- COL 3.1
 textfields:"percentage":"value" =  barvalue * 100 + ""; // Textinput value needs to be string
+textfields:"percentage":"lastvalue" =  barvalue * 100 + "";
+textfields:"percentage":"validatevalue" :=(
+  regional(invalue, upperlimit, clampedvalue);
+
+  invalue = my("value");
+
+  // lower limit is 0  
+  // upper limit is 100 (if !canoverflow else unlimited)
+  upperlimit = if (my("handle"):"canoverflow", NADA, 100);
+  
+  self():"value" = if(!isundefined(my("value")) & (my("value") != ""),
+    clampedvalue = clamp(parse(my("value")), [0, upperlimit])/100;
+
+    // set the value to the closest allowed value (limited by the precision),
+    eval(my("handle"):"closestallowedvalue", currentvalue->clampedvalue);
+    
+
+  ,//else, use the last value
+    my("lastvalue");
+  );
+  
+  self():"lastvalue" = my("value");
+
+  
+  if(my("value") != invalue, 
+    debugat("textfields:""percentage"":""validatevalue""", "The value " + invalue +" was not valid and was changed to " + my("value"));
+  );
+
+);
+
 textfields:"percentage":"onupdate" := (
 	// Destroy keyboard
 	obj = obj -- [my("keyboard")];
 	self():"keyboard" = NADA;
+
+  self():"validatevalue";
 
 	// Update other corresponding textfield
 	if(keepstable == "basevalue" % parse(textfields:"value":"value") == 0,
@@ -852,6 +911,7 @@ textfields:"basevalue":"onupdate" := (
 		,
 			"error";
 		);
+
 	, 
 		textfields:"value":"value" = if(parse(my("value")) != 0,
 			parse(textfields:"percentage":"value") / 100 * parse(my("value")) + "";
@@ -1029,7 +1089,7 @@ buttons:"minuspercentage":"cornerradius" = .35;
 buttons:"minuspercentage":"script" := (
 	regional(val);
 	val = parse(my("handle"):"value");
-	val = max(0,val - 100 * my("handle"):"handle":"precision");
+	val = val - 100 * my("handle"):"handle":"precision";
 	my("handle"):"value" = val + "";
 	my("handle"):"onupdate";
 );
@@ -1040,7 +1100,6 @@ buttons:"pluspercentage":"script" := (
 	regional(val);
 	val = parse(my("handle"):"value");
 	val = val + 100 * my("handle"):"handle":"precision";
-	if(!my("handle"):"handle":"canoverflow", val = min(100, val));
 	my("handle"):"value" = val + "";
 	my("handle"):"onupdate";
 );
