@@ -149,7 +149,7 @@ new Keyboard(coord, subtype, keysize, target) := (
 	);
 
 	board:"click" := (
-		regional(key, value);
+		regional(key, value, currentinput);
 		value = my("value");
 		key = select(my("keys"),#:"ishot"); // Get all the hot keys (should be exactly one)
 		if(length(key) > 0, key = key_1:"label");
@@ -169,8 +169,17 @@ new Keyboard(coord, subtype, keysize, target) := (
 			,
 				// Add character if not clicked on an arrow key
 				if(!contains([DOWNARROWTIPLEFT, LEFTARROW], key),
+
 					// the space key carries a marker label, insert a real space
-					value = value + if(key == 'keyspace, " ", key);
+					currentinput = if(key == 'keyspace, " ", key);
+
+          // a numeric input, should not contain more than one decimalpoint, to be parseable
+          if((my("subtype") == "numeric") & (key == ".") & (indexof(value, ".") != 0),
+            currentinput = ""
+          );
+
+          value = value + currentinput;
+
 				);
 
 				// Execute targets onupdate script on Enter press
