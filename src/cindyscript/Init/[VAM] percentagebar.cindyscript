@@ -942,10 +942,39 @@ textfields:"value":"onupdate" := (
 
 // Config base value tf -- COL 3.3
 textfields:"basevalue":"value" =  basevalue + ""; // Textinput value needs to be string
+textfields:"basevalue":"lastvalue" =  basevalue + "";
+textfields:"basevalue":"validatevalue" := (
+
+  regional(invalue);
+
+  invalue = my("value");
+
+  // lower limit is 1 (to prevent dividing by 0) 
+  // no upper limit is 999999 (the textinput can contain upto 6 digits)
+  
+  self():"value" = if(!isundefined(my("value")) & (my("value") != ""),
+    clamp(parse(my("value")), [1, 999999]) + "";
+
+  ,//else, use the last value
+    my("lastvalue");
+  );
+  
+  self():"lastvalue" = my("value");
+
+  
+  if(my("value") != invalue, 
+    debugat("textfields:""basevalue"":""validatevalue""", "The value " + invalue +" was not valid and was changed to " + my("value"));
+  );
+
+
+);
+
 textfields:"basevalue":"onupdate" := (
 	// Destroy keyboard
 	obj = obj -- [my("keyboard")];
 	self():"keyboard" = NADA;
+
+  self():"validatevalue";
 
 	// Update other corresponding textfields
 	if(keepstable == "value", // Update percentage only
@@ -1066,8 +1095,7 @@ buttons:"minusbase":"cornerradius" = .35;
 buttons:"minusbase":"script" := (
 	regional(val);
 	val = parse(my("handle"):"value");
-	val = max(1,val-1);
-	my("handle"):"value" = val + "";
+	my("handle"):"value" = (val - 1) + "";
 	my("handle"):"onupdate";
 );
 
@@ -1076,8 +1104,7 @@ buttons:"plusbase":"cornerradius" = .35;
 buttons:"plusbase":"script" := (
 	regional(val);
 	val = parse(my("handle"):"value");
-	val = val + 1;
-	my("handle"):"value" = val + "";
+	my("handle"):"value" = (val + 1) + "";
 	my("handle"):"onupdate";
 );
 
