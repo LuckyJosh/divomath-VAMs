@@ -886,10 +886,47 @@ textfields:"percentage":"onupdate" := (
 
 // Config value tf -- COL 3.2
 textfields:"value":"value" =  basevalue * barvalue + ""; // Textinput value needs to be string
+textfields:"value":"lastvalue" =  basevalue * barvalue + "";
+textfields:"value":"validatevalue" := (
+  regional(invalue, upperlimit, clampedvalue, clampedpercentage, allowedpercentage);
+
+  invalue = my("value");
+
+  // lower limit is 0  
+  // upper limit is basevalue (if !canoverflow else unlimited)
+  upperlimit = if (my("handle"):"canoverflow", NADA, my("handle"):"basevalue");
+  
+  self():"value" = if(!isundefined(my("value")) & (my("value") != ""),
+    clampedvalue = clamp(parse(my("value")), [0, upperlimit]);
+
+    clampedpercentage = clampedvalue/my("handle"):"basevalue";
+
+    // set the value to the closest allowed (bar)value (limited by the precision)
+    allowedpercentage = eval(my("handle"):"closestallowedvalue", currentvalue->clampedpercentage);
+
+    allowedpercentage*(my("handle"):"basevalue") + ""
+
+  ,//else, use the last value
+    my("lastvalue");
+  );
+  
+  self():"lastvalue" = my("value");
+
+  
+  if(my("value") != invalue, 
+    debugat("textfields:""value"":""validatevalue""", "The value " + invalue +" was not valid and was changed to " + my("value"));
+  );
+
+
+);
+
 textfields:"value":"onupdate" := (
 	// Destroy keyboard
 	obj = obj -- [my("keyboard")];
 	self():"keyboard" = NADA;
+  
+  self():"validatevalue";
+
 
 	// Update other corresponding textfield
 	if(keepstable == "basevalue" % parse(textfields:"percentage":"value") == 0,
@@ -1062,7 +1099,7 @@ buttons:"minusvalue":"cornerradius" = .35;
 buttons:"minusvalue":"script" := (
 	regional(val);
 	val = parse(my("handle"):"value");
-	val = max(0,val - my("handle"):"handle":"basevalue" * my("handle"):"handle":"precision");
+	val = val - my("handle"):"handle":"basevalue" * my("handle"):"handle":"precision";
 	my("handle"):"value" = val + "";
 	my("handle"):"onupdate";
 );
@@ -1072,7 +1109,7 @@ buttons:"plusvalue":"cornerradius" = .35;
 buttons:"plusvalue":"script" := (
 	regional(val);
 	val = parse(my("handle"):"value");
-	val = min(my("handle"):"handle":"basevalue",val + my("handle"):"handle":"basevalue" * my("handle"):"handle":"precision");
+	val = val + my("handle"):"handle":"basevalue" * my("handle"):"handle":"precision";
 	my("handle"):"value" = val + "";
 	my("handle"):"onupdate";
 );
