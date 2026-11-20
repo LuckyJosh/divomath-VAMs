@@ -978,18 +978,13 @@ textfields:"basevalue":"onupdate" := (
 
 	// Update other corresponding textfields
 	if(keepstable == "value", // Update percentage only
-		textfields:"percentage":"value" = if(parse(my("value")) != 0,
-			100 * parse(textfields:"value":"value") / parse(my("value")) + "";
-		,
-			"error";
-		);
+  	textfields:"percentage":"value" = 100 * parse(textfields:"value":"value") / parse(my("value")) + "";
+    textfields:"percentage":"validatevalue"; 
 
-	, 
-		textfields:"value":"value" = if(parse(my("value")) != 0,
-			parse(textfields:"percentage":"value") / 100 * parse(my("value")) + "";
-		,
-			"error";
-		);
+	,//else 
+
+		textfields:"value":"value" = parse(textfields:"percentage":"value") / 100 * parse(my("value")) + "";
+    textfields:"value":"validatevalue"; 
 	);
 
 	// Update field that displays the value per division
