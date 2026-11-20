@@ -717,6 +717,7 @@ apply(textfields,
 );
 
 // Config subdivisions tf -- COL 2.1
+textfields:"divisions":"startvalue" =  subdivisions + "";
 textfields:"divisions":"value" =  subdivisions + ""; // Textinput value needs to be string
 textfields:"divisions":"lastvalue" =  subdivisions + "";
 textfields:"divisions":"validatevalue" := (
@@ -756,6 +757,7 @@ textfields:"divisions":"onupdate" := (
 );
 
 // Config percentage related subdivisions tf -- COL 2.2
+textfields:"divisions-percentage":"startvalue" =  100/subdivisions + ""; 
 textfields:"divisions-percentage":"value" =  100/subdivisions + ""; // Textinput value needs to be string
 textfields:"divisions-percentage":"lastvalue" =  100/subdivisions + ""; 
 textfields:"divisions-percentage":"validatevalue" := (
@@ -792,6 +794,7 @@ textfields:"divisions-percentage":"onupdate" := (
 );
 
 // Config value related subdivisions tf -- COL 2.3
+textfields:"divisions-value":"startvalue" =  basevalue/subdivisions + ""; 
 textfields:"divisions-value":"value" =  basevalue/subdivisions + ""; // Textinput value needs to be string
 textfields:"divisions-value":"lastvalue" =  basevalue/subdivisions + ""; 
 textfields:"divisions-value":"validatevalue" := (
@@ -830,6 +833,7 @@ textfields:"divisions-value":"onupdate" := (
 );
 
 // Config percentage tf -- COL 3.1
+textfields:"percentage":"startvalue" =  barvalue * 100 + "";
 textfields:"percentage":"value" =  barvalue * 100 + ""; // Textinput value needs to be string
 textfields:"percentage":"lastvalue" =  barvalue * 100 + "";
 textfields:"percentage":"validatevalue" :=(
@@ -885,6 +889,7 @@ textfields:"percentage":"onupdate" := (
 );
 
 // Config value tf -- COL 3.2
+textfields:"value":"startvalue" =  basevalue * barvalue + "";
 textfields:"value":"value" =  basevalue * barvalue + ""; // Textinput value needs to be string
 textfields:"value":"lastvalue" =  basevalue * barvalue + "";
 textfields:"value":"validatevalue" := (
@@ -941,6 +946,7 @@ textfields:"value":"onupdate" := (
 );
 
 // Config base value tf -- COL 3.3
+textfields:"basevalue":"startvalue" =  basevalue + "";
 textfields:"basevalue":"value" =  basevalue + ""; // Textinput value needs to be string
 textfields:"basevalue":"lastvalue" =  basevalue + "";
 textfields:"basevalue":"validatevalue" := (
