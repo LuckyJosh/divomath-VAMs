@@ -931,8 +931,11 @@ textfields:"value":"onupdate" := (
 	// Update other corresponding textfield
 	if(keepstable == "basevalue" % parse(textfields:"percentage":"value") == 0,
 		textfields:"percentage":"value" = 100 * parse(self():"value") / parse(textfields:"basevalue":"value") + "";
+    textfields:"percentage":"validatevalue";
 	,
 		textfields:"basevalue":"value" = parse(self():"value") / parse(textfields:"percentage":"value") * 100 + "";
+    textfields:"basevalue":"validatevalue";
+
 		my("handle"):"basevalue" = parse(textfields:"basevalue":"value");
 	);
 
