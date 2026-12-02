@@ -1,8 +1,10 @@
-/** v5 ******************************************************************************************
+/** v6 ******************************************************************************************
 * Class for a Toggle switch.
 *
 * Recent changes:
 * 2027-07-27: Add idempotent setstate() method
+* 2026-12-02: Add "locked": shown, but clicks don't change it (setstate still does)
+* 2026-12-02: Add "labelcolor", the label referred to the undefined dzlmcolordark (drawn black)
 ************************************************************************************************/
 
 /**
@@ -26,20 +28,29 @@ new Toggle(coord,width,state,label,fontsize) := (
 	o:"cornerradius" = width * UISCALE;
 	o:"state" = if(!isundefined(state),state,false);
 	o:"highlightcolor" = DARKBLUE;
+	o:"labelcolor" = [0,0,0];
+
+	// Locked toggles are shown, but a click does neither change the state nor run the script.
+	// The VAM can still change them with setstate.
+	o:"locked" = false;
+	o:"lockedalpha" = .4;
 
 	o:"ipadpentimestampfix" = -1;
 
 	o:"draw" := (
+		regional(drawalpha);
+		drawalpha = if(tobool(my("locked")), my("lockedalpha"), 1);
+
 		// Draw box and border
 		fill(
 			my("shape"),
 			color->if(my("state"),my("highlightcolor"),grey(0.98)),
-			alpha->1
+			alpha->drawalpha
 		);
 		draw(
 			my("shape"),
 			color->.7*my("highlightcolor"),
-			alpha->1
+			alpha->drawalpha
 		);
 
 		// Draw circle
@@ -49,7 +60,8 @@ new Toggle(coord,width,state,label,fontsize) := (
 		fillcircle(
 			center,
 			1.2 * my("height") / 2,
-			color->my("color");
+			color->my("color"),
+			alpha->drawalpha
 		);
 
 		// Draw label
@@ -57,7 +69,8 @@ new Toggle(coord,width,state,label,fontsize) := (
 			my("labelcoord"),
 			my("label"),
 			align->"left",
-			color->dzlmcolordark,
+			color->my("labelcolor"),
+			alpha->drawalpha,
 			size->my("fontsize")
 		);
 
@@ -73,7 +86,7 @@ new Toggle(coord,width,state,label,fontsize) := (
 		);
 	);
 	
-	o:"click"	:= (
+	o:"click"	:= if(!tobool(my("locked")),
 		// Change state while fixing iPad Stylus triggering twice
 		if(timestamp() - my("ipadpentimestampfix") > 200,
 			self():"ipadpentimestampfix" = timestamp(); // fix for iPad pen issue

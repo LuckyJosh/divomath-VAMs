@@ -1,16 +1,27 @@
-/** v8 ******************************************************************************************
-* Handles key presses (mainly for debugging).
+/** v9 ******************************************************************************************
+* Handles key presses: input for an open keyboard, otherwise debugging.
 *
 * Recent changes:
 * 2027-07-27: Add more detailed debug output on keypress
 * 2027-07-27: Refactor stuff
 * 2026-08-11: Split debug printing
+* 2026-12-02: While a keyboard is open the keys go there (see "typed" in [C] Keyboard)
 ************************************************************************************************/
 
 debug at("key pressed event", "Key press triggered. Key: " + key());
 
+// While a keyboard is open the keys go to the newest one, the debug keys below are off
+openkeyboards = select(obj, #:"type" == "keyboard");
+debugkey = "";
+if(length(openkeyboards) > 0,
+	typedboard = openkeyboards_(length(openkeyboards));
+	eval(typedboard:"typed", 'typedkey->key(), 'typedcode->keycode());
+,
+	debugkey = key();
+);
+
 // Debug print divomath details
-if(key() == "y" % key() == "Y",
+if(debugkey == "y" % debugkey == "Y",
 	println("================= SETTINGS =================");
 	println("ISCINDYJS: " + ISCINDYJS);
 	println("Screenbounds: " + screenbounds());
@@ -28,29 +39,29 @@ if(key() == "y" % key() == "Y",
 );
 
 // Debug print divomath details
-if(key() == "x" % key() == "X",
+if(debugkey == "x" % debugkey == "X",
 	println("===========================================");
 	println("Test set state() overwrite. Returns: " + divomath set state());
 	println("Test update results() overwrite. Returns: " + divomath update results());
 	println("==========================================="); 
 );
 
-if(key() == "c" % key() == "C",
+if(debugkey == "c" % debugkey == "C",
 	print log messages();
 );
 
 
-if(key() == "s" % key() == "S", 
+if(debugkey == "s" % debugkey == "S", 
 	divomathUpdateResults();
 	divomathSetState();
 );
 
-if(key() == "+",
+if(debugkey == "+",
 	LOGLEVEL = min(3, LOGLEVEL + 1);
 	debug at("key pressed event", "LOGLEVEL increased. New level: " + key());
 );
 
-if(key() == "-",
+if(debugkey == "-",
 	LOGLEVEL = max(0, LOGLEVEL - 1);
 	debug at("key pressed event", "LOGLEVEL increased. New level: " + key());
 );

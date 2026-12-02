@@ -1,10 +1,12 @@
-/** v7 ******************************************************************************************
+/** v8 ******************************************************************************************
 * Class for a TextInput UI element and a TextInputFactory for more convenient handling.
 *
 * Recent changes:
 * 2026-07-13 Apply iPad fix from Toggle
 * 2026-08-26 Adjust to be able to get a full keyboard
 						 Add "keysize" attribute depending on "keyboardtype"
+* 2026-12-02 Label can be a list [before, after]: the second part is drawn right of the box
+* 2026-12-02 Add "warning" and "warning-color", optional "active-color" while the keyboard is open
 ************************************************************************************************/
 
 new TextInput(coord, label, keyboardtype) := (
@@ -21,6 +23,12 @@ new TextInput(coord, label, keyboardtype) := (
 	o:"border-color" = DZLMCOLORGOLD * .2;
 	o:"drawborder" = false;
 	o:"text-color" = DZLMCOLORGOLD * .2;
+
+	// "warning" marks a value that doesn't fit, e.g. after a consistency check of the VAM.
+	// "active-color" is used while the keyboard is open, if set.
+	o:"warning" = false;
+	o:"warning-color" = DIVORED;
+	o:"active-color" = NADA;
 
 	o:"keyboardcoord" = coord;
 	o:"keyboardbehavior" = "clear"; // ["clear"]
@@ -44,7 +52,12 @@ new TextInput(coord, label, keyboardtype) := (
 
 	o:"draw" := (
 		// Draw TextInput box
-		fillpoly(my("shape"), alpha -> my("fill-alpha"), color->my("fill-color"));
+		regional(boxcolor);
+		boxcolor = my("fill-color");
+		if(!isundefined(my("active-color")) & !isundefined(my("keyboard")), boxcolor = my("active-color"));
+		if(tobool(my("warning")), boxcolor = my("warning-color"));
+
+		fillpoly(my("shape"), alpha -> my("fill-alpha"), color->boxcolor);
 		drawtext(
 			my("coord") + [0.15, 0.07],
 			my("value"),
@@ -55,18 +68,35 @@ new TextInput(coord, label, keyboardtype) := (
 		// Draw optional border
 		if(my("drawborder"), drawpoly(my("shape"), size-> 1, color->my("border-color")));
 
-		// Draw label
-		regional(box, boxwidth, boxheight);
-		box = getboundingbox(my("label"), [0,0], my("fontsize"), my("fontfamily"));
+		// Draw label, a list [before, after] puts the second part right of the box
+		regional(label, labelafter, box, boxwidth, boxheight);
+		label = my("label");
+		labelafter = "";
+		if(islist(label),
+			if(length(label) > 1, labelafter = label_2);
+			label = label_1;
+		);
+
+		box = getboundingbox(label, [0,0], my("fontsize"), my("fontfamily"));
 		boxwidth = box_2_1 - box_1_1;
 		boxheight = box_4_2 - box_1_2;
 
 		drawtextbox(
 			my("coord") - [boxwidth+my("labelpadding"), -.12],
-			my("label"),
+			label,
 			my("fontsize"),
 			my("fontfamily"),
 			grey(1)
+		);
+
+		if(labelafter != "",
+			drawtextbox(
+				my("coord") + [my("width")+my("labelpadding"), .12],
+				labelafter,
+				my("fontsize"),
+				my("fontfamily"),
+				grey(1)
+			);
 		);
 	);
 

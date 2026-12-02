@@ -338,6 +338,20 @@ eine dreielementige Liste `[R,G,B]` mit Werten aus [0,1].
 
 _\* und wahrscheinlich noch andere Bezeichner_
 
+### Eingabefelder und Tastatur
+
+Ein Tippen auf ein Eingabefeld öffnet die Bildschirmtastatur. Solange sie offen
+ist, lässt sich auch über eine angeschlossene Tastatur schreiben: Ziffern (auch
+vom Ziffernblock), Komma oder Punkt als Dezimaltrennzeichen, Rücktaste und Enter,
+in Textfeldern außerdem Buchstaben, Leerzeichen und Sonderzeichen. Die
+Umschalttaste der Bildschirmtastatur gilt nur für das nächste Zeichen.
+
+> ⚠️ In divomath kommen Buchstaben von der angeschlossenen Tastatur nur klein an,
+> Umlaute und Sonderzeichen gar nicht — das dort verwendete CindyJS 0.8.29 gibt
+> sie nicht weiter. Großbuchstaben gehen über die Umschalttaste der
+> Bildschirmtastatur, Umlaute und Sonderzeichen über deren Tasten. Ziffern sind
+> nicht betroffen.
+
 ---
 
 ### Rechteckfeld (vam: distributive)

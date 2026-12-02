@@ -3,6 +3,29 @@
 Version scheme since v5: `<major>b<build>`. The build number keeps counting
 across major versions and is also stamped into the header of every built file.
 
+## v7b457
+
+- FRAMEWORK:
+  - **Keyboard**: keys of the physical keyboard go to an open on-screen keyboard:
+    digits (also from the number pad), comma or point as decimal point,
+    Backspace and Enter, in the full layout also letters, space and other
+    characters. While a keyboard is open, the debug keys of the Key typed event
+    are off. CindyJS up to 0.8.43 only hands over key codes, so in divomath
+    (0.8.29) letters arrive in lower case and umlauts or symbols only come from
+    the on-screen keys. Its shift key also capitalizes the next letter typed on
+    the physical keyboard.
+  - **Keyboard**: shift only holds for the next character.
+  - **Toggle**: new field `locked`: the toggle is shown, but a click neither
+    changes the state nor runs the script; `setstate` still works. New field
+    `labelcolor`: the label referred to the undefined `dzlmcolordark` and was
+    drawn black, which stays the default.
+  - **TextInput**: the label can be a list `[before, after]`, the second part is
+    drawn right of the field (e.g. "Schrittgröße [ ] er-Schritte"). New fields
+    `warning` (fill in `warning-color`, default `DIVORED`) and `active-color`,
+    used while the keyboard is open if set.
+- GENERAL:
+  - Docs: input fields and the physical keyboard.
+
 ## v7b454
 
 - VAM
