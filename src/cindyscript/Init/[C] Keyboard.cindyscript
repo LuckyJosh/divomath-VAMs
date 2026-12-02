@@ -1,4 +1,4 @@
-/** v5 ******************************************************************************************
+/** v6 ******************************************************************************************
 * Classes for key and keyboard.
 *
 * Recent changes:
@@ -7,6 +7,8 @@
 *            doublenumberline VAM. The numeric layout is untouched, so existing VAMs keep
 *            working exactly as before.
 * 2026-08-17 Add UISCALE
+* 2026-12-02 Shift only holds for the next character
+* 2026-12-02 Keys from the physical keyboard ("typed", called from the Key typed event)
 ************************************************************************************************/
 // Global config
 'fontsize = 16;
@@ -16,6 +18,25 @@
 // so the click handler can tell them apart from ordinary keys.
 'keyshift = unicode("21E7"); // shift
 'keyspace = unicode("2423"); // space
+
+// key() in the Key typed event: CindyJS up to 0.8.43 hands over the key code as a character
+// (no case, no punctuation), from 0.8.44 on the typed character. divomath runs 0.8.29.
+// version() is ["CindyJS", major, minor, patch, commits, ...], 0.8.44 reports patch 43.
+'keytextreliable = true;
+'cindyjsversion = version();
+if(islist('cindyjsversion),
+	if('cindyjsversion_1 == "CindyJS",
+		'keytextreliable = ('cindyjsversion_2 > 0) % ('cindyjsversion_3 > 8)
+			% (('cindyjsversion_3 == 8) & ('cindyjsversion_4 >= 43));
+	);
+);
+
+// For letters from the physical keyboard: their case where key() can't tell, and the shift key
+'lowerletters = ["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s",
+	"t","u","v","w","x","y","z","ä","ö","ü"];
+'upperletters = ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S",
+	"T","U","V","W","X","Y","Z","Ä","Ö","Ü"];
+'digitkeys = ["0","1","2","3","4","5","6","7","8","9"];
 
 // Key for Keyboard
 new Key(coord, width, height, label) := (
@@ -149,8 +170,7 @@ new Keyboard(coord, subtype, keysize, target) := (
 	);
 
 	board:"click" := (
-		regional(key, value);
-		value = my("value");
+		regional(key);
 		key = select(my("keys"),#:"ishot"); // Get all the hot keys (should be exactly one)
 		if(length(key) > 0, key = key_1:"label");
 
@@ -160,47 +180,106 @@ new Keyboard(coord, subtype, keysize, target) := (
 		,
 			self():"ipadpentimestampfix" = timestamp();
 			self():"lastkeypressed" = key;
-
-			// Shift: flip the state and rebuild with the other labels.
-			// Handled first, it must not end up in the value.
-			if(key == 'keyshift,
-				self():"shift" = !my("shift");
-				my("buildkeyboard");
-			,
-				// Add character if not clicked on an arrow key
-				if(!contains([DOWNARROWTIPLEFT, LEFTARROW], key),
-					// the space key carries a marker label, insert a real space
-					value = value + if(key == 'keyspace, " ", key);
-				);
-
-				// Execute targets onupdate script on Enter press
-				if(key == DOWNARROWTIPLEFT & !isundefined(my("target")),
-					eval(my("target"):"onupdate", value->my("value"));
-				);
-
-				// Remove last character if any on leftarrow press
-				if(key == LEFTARROW & length(value) > 0,
-					// Remove last char
-					value = value_(1..(length(value)-1)); // is list now :(
-
-					// Rebuild string from list
-					regional(temp);
-					temp = "";
-					forall(value, temp = temp + #);
-					value = temp;
-				);
-
-				// Reassign new value
-				self():"value" = value;
-
-				// Execute targets onkeypress script
-				if(!isundefined(my("target")),
-					eval(my("target"):"onkeypress", key->key);
-				);
-			);
+			eval(my("press"), 'pressedkey->key);
 		);
 
 		key; // Return the key label
+	);
+
+	/**
+	* Handle one key, given by its label. Eval with 'pressedkey.
+	* Used by click and by the physical keyboard (see "typed").
+	*/
+	board:"press" := (
+		regional(key, value);
+		key = 'pressedkey;
+		value = my("value");
+
+		// Shift: flip the state and rebuild with the other labels.
+		// Handled first, it must not end up in the value.
+		if(key == 'keyshift,
+			self():"shift" = !my("shift");
+			my("buildkeyboard");
+		,
+			// Add character if not clicked on an arrow key
+			if(!contains([DOWNARROWTIPLEFT, LEFTARROW], key),
+				// the space key carries a marker label, insert a real space
+				value = value + if(key == 'keyspace, " ", key);
+			);
+
+			// Execute targets onupdate script on Enter press
+			if(key == DOWNARROWTIPLEFT & !isundefined(my("target")),
+				eval(my("target"):"onupdate", value->my("value"));
+			);
+
+			// Remove last character if any on leftarrow press
+			if(key == LEFTARROW & length(value) > 0,
+				// Remove last char
+				value = value_(1..(length(value)-1)); // is list now :(
+
+				// Rebuild string from list
+				regional(temp);
+				temp = "";
+				forall(value, temp = temp + #);
+				value = temp;
+			);
+
+			// Reassign new value
+			self():"value" = value;
+
+			// Execute targets onkeypress script
+			if(!isundefined(my("target")),
+				eval(my("target"):"onkeypress", key->key);
+			);
+
+			// Shift only holds for the next character
+			if(my("shift") & !contains([DOWNARROWTIPLEFT, LEFTARROW], key),
+				self():"shift" = false;
+				my("buildkeyboard");
+			);
+		);
+	);
+
+	/**
+	* A key of the physical keyboard, called from the Key typed event.
+	* Eval with 'typedkey (key()) and 'typedcode (keycode()).
+	* Turns the key into a label of this keyboard and hands it to "press", other keys are ignored.
+	*/
+	board:"typed" := (
+		regional(code, label, index);
+		code = 'typedcode;
+		label = NADA;
+
+		if(code == 8, label = LEFTARROW);					// Backspace
+		if(code == 13, label = DOWNARROWTIPLEFT);	// Enter
+
+		if(my("subtype") == "numeric" % !'keytextreliable,
+			// By key code: digits from the top row and the number pad
+			if((code >= 48) & (code <= 57), label = 'digitkeys_(code - 47));
+			if((code >= 96) & (code <= 105), label = 'digitkeys_(code - 95));
+
+			if(my("subtype") == "numeric",
+				// comma and point both give the decimal point
+				if(contains([110, 188, 190], code), label = ".");
+			,
+				// full layout on an old CindyJS: letters without case, space, comma and point
+				if((code >= 65) & (code <= 90), label = 'lowerletters_(code - 64));
+				if(code == 32, label = " ");
+				if(code == 188, label = ",");
+				if(code == 190, label = ".");
+			);
+		,
+			// full layout: every key that types one character
+			if(length('typedkey) == 1, label = 'typedkey);
+		);
+
+		// The shift key of this keyboard also capitalizes the next letter from the physical keyboard
+		if(my("shift") & !isundefined(label),
+			index = select(1..length('lowerletters), 'lowerletters_# == label);
+			if(length(index) > 0, label = 'upperletters_(index_1));
+		);
+
+		if(!isundefined(label), eval(my("press"), 'pressedkey->label));
 	);
 
 	board:"draw" := (
